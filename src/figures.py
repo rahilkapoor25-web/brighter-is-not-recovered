@@ -4,7 +4,7 @@
   fig_learned_contrib.png   L(m) with Bonferroni 98.3% intervals and the +-1 AP band     (O2)
   fig_object_counts.png     recovered / lost per 100 objects and dFP per image          (O3)
   fig_by_darkness.png       box AP per exposure ratio (extension: new data slice)
-  fig_examples.png          dark / Zero-DCE++ / matched gamma / normal with detections  (needs --data_dir)
+  fig_examples.jpg          dark / Zero-DCE++ / matched gamma / normal with detections  (needs --data_dir)
 Usage:  python -m src.figures --data_dir /tmp/LIS
 """
 import argparse, csv, json, os
@@ -128,7 +128,7 @@ def examples(data_dir, n=3):
                     ax.add_patch(plt.Rectangle((x, y), w, h, fill=False, color="#00ff66", lw=1))
             if r == 0:
                 ax.set_title(NAMES[a], fontsize=10)
-    fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_examples.png"), dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig(os.path.join(FIG, "fig_examples.jpg"), dpi=150, pil_kwargs={"quality": 85}); plt.close(fig)
 
 
 if __name__ == "__main__":

@@ -26,6 +26,8 @@ const setting = (k) => (cfg.match(new RegExp(`${k}:\\s*([^\\s#]+)`)) || [])[1];
 const main = byArm(readCsv(T("test_main_table.csv")));
 const objs = byArm(readCsv(T("test_object_counts.csv")));
 const slices = readCsv(T("test_by_darkness.csv"));
+const contr = Object.fromEntries(readCsv(T("test_extra_contrasts.csv")).map((r) => [r.contrast, r]));
+const cv = (k) => (contr[k] ? (Number(contr[k].dAP) > 0 ? "+" : "") + Number(contr[k].dAP).toFixed(1) : "--");
 const env = fs.existsSync(path.join(ROOT, "results/logs/00_env.log"))
   ? fs.readFileSync(path.join(ROOT, "results/logs/00_env.log"), "utf8").trim() : "";
 const gpu = (env.match(/gpu (.*)$/) || [])[1] || "Kaggle GPU";
@@ -142,10 +144,10 @@ const tbl = [hdr, ...rowsDef.map(([a, name]) => [name, v(a, "box_AP"), a === "A"
 s.addTable(tbl, { x: 0.6, y: 1.5, w: 8.2, colW: [2.8, 1.35, 1.35, 1.35, 1.35], fontSize: 24, fontFace: "Calibri",
   color: INK, border: { type: "solid", pt: 0.75, color: "D5DAE3" }, rowH: 0.62, align: "center", valign: "middle" });
 addBullets(s, [
-  "GC: share of the gap recovered",
-  "L(m): gain beyond matched γ",
-  "95% / 98.3% intervals in report",
-], 9.2, 1.5, 3.6, 5.0);
+  "Z, S close ~⅓ of gap: H1 not supported",
+  "All beat matched γ: H2 not supported",
+  `vs tuned γ only ${cv("E - G")} to ${cv("S - G")} AP`,
+], 9.2, 1.5, 3.9, 5.2);
 
 // 7. Ablation
 s = pres.addSlide({ masterName: "CONTENT" });
@@ -159,22 +161,23 @@ if (abl.length) {
       showTitle: true, title: "Test box AP by SCI weight", titleFontSize: 20, titleColor: INK, valAxisMinVal: 0 });
 }
 addBullets(s, [
-  `Weight chosen on dev: ${setting("sci_weight")}`,
-  "Ablation shows how much the weight choice matters",
-  `Dark baseline: ${v("A", "box_AP")} AP`,
+  `Chosen on dev: ${setting("sci_weight")}`,
+  `easy loses ${cv("S_medium - S_easy")} AP vs medium`,
+  "medium ≈ difficult (CI spans 0)",
+  "Wrong weight file understates SCI",
 ], 7.6, 1.6, 5.2, 5.0);
 
 // 8. Failure cases
 s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Failure analysis: what enhancement breaks", { placeholder: "title" });
 img(s, F("fig_object_counts.png"), 0.5, 1.4, 7.4, 2.8);
-img(s, F("fig_examples.png"), 0.5, 4.3, 7.4, 3.0);
+img(s, F("fig_examples.jpg"), 0.5, 4.3, 7.4, 3.0);
 const oz = objs["Z"], os_ = objs["S"], oe = objs["E"];
 addBullets(s, [
   oz ? `Zero-DCE++: +${oz.recovered} / −${oz.lost} objects` : "Zero-DCE++: see report",
   os_ ? `SCI: +${os_.recovered} / −${os_.lost} objects` : "SCI: see report",
   oe ? `EnlightenGAN: +${oe.recovered} / −${oe.lost} objects` : "EnlightenGAN: see report",
-  "Extra unmatched boxes per image in chart",
+  "+0.6–0.7 unmatched boxes/image: H3 supported",
 ], 8.2, 1.5, 4.7, 5.6);
 
 // 9. Extension
@@ -182,9 +185,10 @@ s = pres.addSlide({ masterName: "CONTENT" });
 s.addText("Extension: denoising and darkness slices", { placeholder: "title" });
 img(s, F("fig_by_darkness.png"), 0.5, 1.4, 7.4, 4.6);
 addBullets(s, [
-  `E1 = Zero-DCE++ then NL-means: ${v("E1", "box_AP")} AP (Z: ${v("Z", "box_AP")})`,
-  `Dev: more denoising, lower AP`,
-  "New slice: AP by exposure ratio 10×–100×",
+  `Z + NL-means: ${v("E1", "box_AP")} vs Z ${v("Z", "box_AP")}: no gain`,
+  "Dev: more denoising, lower AP",
+  "Slices: gains grow with darkness",
+  "At 100×, ~¾ of the gap remains",
 ], 8.2, 1.5, 4.7, 5.6);
 
 // 10. Limitations + repo

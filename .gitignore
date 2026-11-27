@@ -230,3 +230,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# build artefacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+slides/*.pdf
+slides/*.jpg

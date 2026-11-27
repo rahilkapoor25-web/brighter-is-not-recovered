@@ -1,0 +1,7 @@
+seed=42 n_images=50 device=cuda
+[PASS] GT-as-detections gives AP 100: AP = 100.0000 on 49 images with <=100 boxes and no <=1px box (all 50 images: 99.7171; COCO caps detections at 100 per image)
+[PASS] identity and gamma=1 give pixel-identical inputs: 50 images
+[PASS] identity and gamma=1 reproduce arm A: AP A=28.8608 I=28.8608 gamma1=28.8608
+[PASS] PNG save/reload is lossless: 5 images
+[PASS] shuffled detections drive AP near zero: AP shuffled=0.25 vs real=28.86
+ALL PASS

@@ -1,0 +1,16 @@
+\begin{table*}[t]\centering\small\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}\toprule
+Arm & box AP [95\% CI] & AP50 & $\Delta$AP [95\% CI] & GC [95\% CI] & $L(m)$ [98.3\% CI] & $L(m)$ label \\\midrule
+Dark (A) & 24.43 [22.40, 27.59] & 40.99 & -- & -- & -- & -- \\
+Normal (N) & 48.45 [46.70, 50.99] & 72.06 & 24.02 [21.34, 26.09] & -- & -- & -- \\
+Global gamma (G) & 29.74 [27.68, 33.07] & 48.83 & 5.31 [4.44, 6.30] & 0.221 [0.189, 0.260] & -- & -- \\
+Zero-DCE++ (Z) & 31.93 [29.81, 35.20] & 52.87 & 7.51 [6.32, 8.72] & 0.312 [0.269, 0.364] & 6.50 [5.29, 7.77] & meaningfully helps \\
+Matched $\gamma$ for Z & 25.44 [23.50, 28.75] & 42.64 & 1.01 [-0.10, 2.22] & 0.042 [-0.004, 0.092] & -- & -- \\
+SCI (S) & 32.15 [30.30, 35.33] & 53.43 & 7.72 [6.53, 8.89] & 0.322 [0.283, 0.365] & 4.93 [3.52, 6.18] & meaningfully helps \\
+Matched $\gamma$ for S & 27.22 [25.36, 30.56] & 45.44 & 2.79 [1.60, 4.08] & 0.116 [0.068, 0.169] & -- & -- \\
+EnlightenGAN (E) & 30.48 [28.44, 33.68] & 51.36 & 6.05 [4.91, 7.18] & 0.252 [0.208, 0.301] & 8.45 [6.95, 10.04] & meaningfully helps \\
+Matched $\gamma$ for E & 22.03 [20.13, 25.42] & 36.84 & -2.40 [-3.56, -1.24] & -0.100 [-0.154, -0.051] & -- & -- \\
+Z + NL-means (E1) & 31.38 [29.35, 34.53] & 52.19 & 6.96 [5.67, 8.18] & 0.290 [0.244, 0.338] & -- & -- \\
+\bottomrule\end{tabular}}
+\caption{Main results on the LIS released test split (\NTest\ pairs). Intervals: paired bootstrap over images ($B=\BootB$). GC $=\Delta$AP$/$(AP(N)$-$AP(A)). $L(m)=$ AP($m$) $-$ AP(M$_m$), Bonferroni 98.3\% interval.}
+\label{tab:main}\end{table*}

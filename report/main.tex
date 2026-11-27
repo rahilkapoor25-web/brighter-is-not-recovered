@@ -101,10 +101,10 @@ Zero-DCE++ (GC \GCZ\ [\GCLoZ, \GCHiZ]) and SCI (\GCS\ [\GCLoS, \GCHiS]) lie enti
 $L$ is \LZ\ [\LLoZ, \LHiZ] for Zero-DCE++, \LS\ [\LLoS, \LHiS] for SCI and \LE\ [\LLoE, \LHiE] for EnlightenGAN (98.3\% intervals), all
 entirely above $+1$ AP. We then investigated why the margin is so large (exploratory, not pre-registered). The enhancers make
 images far brighter than the dev-tuned global gamma (mean luma \LumaZ\ for Zero-DCE++ vs \LumaG\ for G and \LumaN\ for normal light),
-so the matched arm needs a very small $\gamma$ (median \GammaMZ\ for M$_\mathrm{Z}$). A global curve that steep amplifies noise and
-flattens highlights, and the matched arms score \emph{below} G (G $-$ M$_\mathrm{Z}$ = \CGvsMZ\ [\CGvsMZLo, \CGvsMZHi]; M$_\mathrm{E}$ is even below the dark input).
-Compared with the better brightness-only baseline G, the enhancers' advantage shrinks to \CZvsG\ [\CZvsGLo, \CZvsGHi] (Zero-DCE++),
-\CSvsG\ [\CSvsGLo, \CSvsGHi] (SCI) and \CEvsG\ [\CEvsGLo, \CEvsGHi] (EnlightenGAN). So the learned enhancers do something a
+so the matched arm needs a much steeper curve (median $\gamma$ \GammaMZ\ for M$_\mathrm{Z}$, \GammaME\ for M$_\mathrm{E}$, vs 0.7 for G).
+A global curve that steep lifts the noise floor as much as the signal and flattens highlights, and the matched arms score \emph{below} G (G $-$ M$_\mathrm{Z}$ = \CGvsMZ\ [\CGvsMZLo, \CGvsMZHi]; M$_\mathrm{E}$ is even below the dark input).
+Compared with the better brightness-only baseline G (95\% paired intervals), the enhancers' advantage shrinks to \CZvsG\ [\CZvsGLo, \CZvsGHi] (Zero-DCE++),
+\CSvsG\ [\CSvsGLo, \CSvsGHi] (SCI) and \CEvsG\ [\CEvsGLo, \CEvsGHi] (EnlightenGAN, not distinguishable from G). So the learned enhancers do something a
 \emph{brightness-matched} curve cannot, namely brightening adaptively without blowing out the image, but most of their gain over the dark
 input is reachable with one well-chosen gamma.
 
@@ -117,9 +117,8 @@ input is reachable with one well-chosen gamma.
 \subsection{Ablation: which SCI weight file}
 \label{sec:ablation}
 SCI ships three weight files trained for different darkness levels. On test, box AP is \APSeasy\ (easy), \APSmedium\ (medium,
-chosen on dev) and \APSdifficult\ (difficult). Medium and difficult tied on dev; on test difficult is \CSdifficultvsSmedium\
-[\CSdifficultvsSmediumLo, \CSdifficultvsSmediumHi] AP better and medium is \CSmediumvsSeasy\ [\CSmediumvsSeasyLo, \CSmediumvsSeasyHi]
-better than easy. The ablation shows that the weight file is not a detail: the ``easy'' weights lose about a quarter of SCI's gain, so a
+chosen on dev) and \APSdifficult\ (difficult). Medium and difficult tied on dev and are indistinguishable on test (difficult $-$ medium \CSdifficultvsSmedium\
+[\CSdifficultvsSmediumLo, \CSdifficultvsSmediumHi]), while medium is clearly better than easy (\CSmediumvsSeasy\ [\CSmediumvsSeasyLo, \CSmediumvsSeasyHi]). The ablation shows that the weight file is not a detail: the ``easy'' weights lose about a quarter of SCI's gain, so a
 comparison that used the wrong file would understate SCI. Our conclusions use the dev-chosen file, not the best test value.
 
 \subsection{Failure analysis}
@@ -131,11 +130,12 @@ per image is \dFPZ\ [\dFPLoZ, \dFPHiZ] (Zero-DCE++), \dFPS\ [\dFPLoS, \dFPHiS] (
 the dark input missed and loses \LostZ. The matched-gamma arms are the clearest failure: M$_\mathrm{E}$ loses more objects (\LostME) than it
 recovers (\RecME), consistent with over-brightened, noisy inputs. By darkness (\cref{fig:dark}), all methods fail at the extremes: at
 100$\times$ the dark input scores \SliceHundredA\ AP, Zero-DCE++ \SliceHundredZ\ and normal light \SliceHundredN, so roughly three quarters
-of that gap is left. \Cref{fig:examples} shows typical cases: enhancement reveals large objects (cars, chairs) but not small, noisy ones,
-and adds boxes on textured noise.
+of that gap is left. \Cref{fig:examples} shows three random test images. Zero-DCE++ recovers a car that the dark input misses (bottom row). Its
+brightness-matched gamma version of the top image shows heavy noise speckle on the monitor and loses the monitor detection that the dark,
+enhanced and normal images all keep. A small object found under normal light is missed by every input derived from the dark image.
 
 \begin{figure*}[t]\centering
-\includegraphics[width=0.9\linewidth]{../results/figures/fig_examples.png}
+\includegraphics[width=0.9\linewidth]{../results/figures/fig_examples.jpg}
 \caption{Random test images (fixed seed): dark, Zero-DCE++, its brightness-matched gamma, and normal light. Boxes: detections with score $\ge\tau$.}
 \label{fig:examples}\end{figure*}
 
@@ -143,7 +143,7 @@ and adds boxes on textured noise.
 \label{sec:extension}
 \textbf{Denoising after enhancement (E1).} LIS reported that adding a denoiser helped. We applied OpenCV NL-means~\cite{buades2005nlm}
 after Zero-DCE++, with the strength chosen on dev (weakest tested, $h=\NlmH$; stronger denoising lowered dev AP monotonically). On test E1
-scores \APEone, \CEonevsZ\ [\CEonevsZLo, \CEonevsZHi] AP relative to Zero-DCE++ alone. A classical denoiser applied after brightening
+scores \APEone, \CEonevsZ\ [\CEonevsZLo, \CEonevsZHi] AP relative to Zero-DCE++ alone, i.e.\ no gain (the interval reaches zero only at its edge). A classical denoiser applied after brightening
 therefore does not reproduce the LIS gain; a plausible reason is that smoothing also removes fine texture the detector relies on.
 \textbf{New data slice: darkness level.} LIS provides subsets by exposure ratio. Re-scoring the same detections per subset shows that the dark
 input falls from \SliceTenA\ AP (10$\times$) to \SliceHundredA\ (100$\times$) while normal light stays between 46 and 52; Zero-DCE++ adds

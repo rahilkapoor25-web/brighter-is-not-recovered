@@ -94,7 +94,7 @@ def main():
 
     # main table
     order = ["A", "N", "G", "Z", "M_Z", "S", "M_S", "E", "M_E", "E1"]
-    lines = [r"\begin{table*}[t]\centering\small",
+    lines = [r"\begin{table*}[t]\centering\small\resizebox{\textwidth}{!}{%",
              r"\begin{tabular}{lcccccc}\toprule",
              r"Arm & box AP [95\% CI] & AP50 & $\Delta$AP [95\% CI] & GC [95\% CI] & $L(m)$ [98.3\% CI] & $L(m)$ label \\\midrule"]
     for a in order:
@@ -103,22 +103,22 @@ def main():
         r = main[a]
         lines.append(f"{NAMES[a]} & {ci(r,'box_AP','AP_lo','AP_hi')} & {r['AP50']} & "
                      f"{ci(r,'dAP','dAP_lo','dAP_hi')} & {ci(r,'GC','GC_lo','GC_hi','{:.3f}')} & "
-                     f"{ci(r,'L','L_lo983','L_hi983')} & {r.get('L_label') or '--'} \\\\")
-    lines += [r"\bottomrule\end{tabular}",
+                     f"{ci(r,'L','L_lo983','L_hi983')} & {(r.get('L_label') or '--').replace('meaningfully helps beyond brightness', 'meaningfully helps')} \\\\")
+    lines += [r"\bottomrule\end{tabular}}",
               r"\caption{Main results on the LIS released test split (\NTest\ pairs). Intervals: paired bootstrap over images "
               r"($B=\BootB$). GC $=\Delta$AP$/$(AP(N)$-$AP(A)). $L(m)=$ AP($m$) $-$ AP(M$_m$), Bonferroni 98.3\% interval.}",
               r"\label{tab:main}\end{table*}"]
     open(os.path.join(REP, "table_main.tex"), "w").write("\n".join(lines) + "\n")
 
     obj = read("test_object_counts.csv")
-    lines = [r"\begin{table}[t]\centering\small", r"\begin{tabular}{lcccc}\toprule",
+    lines = [r"\begin{table}[t]\centering\small\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lcccc}\toprule",
              r"Arm & recovered & lost & net rate [95\%] & $\Delta$FP/img [95\%] \\\midrule"]
     for r in obj:
         lines.append(f"{NAMES.get(r['arm'], r['arm'])} & {r['recovered']} & {r['lost']} & "
                      f"{float(r['net_recovery_rate']):.3f} [{float(r['net_lo']):.3f}, {float(r['net_hi']):.3f}] & "
                      f"{float(r['dFP_per_image']):.2f} [{float(r['dFP_lo']):.2f}, {float(r['dFP_hi']):.2f}] \\\\")
     total = obj[0]["objects"] if obj else "--"
-    lines += [r"\bottomrule\end{tabular}",
+    lines += [r"\bottomrule\end{tabular}}",
               f"\\caption{{Object-level changes vs the dark input at $\\tau=\\Tau$ ({total} objects). "
               r"Net rate = (recovered$-$lost)/objects.}", r"\label{tab:objects}\end{table}"]
     open(os.path.join(REP, "table_objects.tex"), "w").write("\n".join(lines) + "\n")
