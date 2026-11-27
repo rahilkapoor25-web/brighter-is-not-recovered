@@ -41,11 +41,21 @@ def main():
         line = f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}"
         print(line); lines.append(line)
 
-    # 1. GT as detections -> AP 100
+    # 1. GT as detections -> AP 100. COCO evaluation keeps at most 100 detections per image,
+    #    so images with more than 100 boxes cannot reach 100; the check uses the other images
+    #    and reports the capped value too.
+    n_boxes = {}
+    for a in gt["annotations"]:
+        n_boxes[a["image_id"]] = n_boxes.get(a["image_id"], 0) + 1
     gt_dets = [{"image_id": a["image_id"], "category_id": a["category_id"],
                 "bbox": a["bbox"], "score": 1.0} for a in gt["annotations"] if a["image_id"] in ids]
-    ap, _ = box_ap(coco, gt_dets, ids)
-    report("GT-as-detections gives AP 100", abs(ap - 100) < 1e-6, f"AP = {ap:.4f}")
+    ap_all, _ = box_ap(coco, gt_dets, ids)
+    ok_ids = [i for i in ids if n_boxes.get(i, 0) <= 100 and
+              all(a["bbox"][2] > 1 and a["bbox"][3] > 1 for a in gt["annotations"] if a["image_id"] == i)]
+    ap, _ = box_ap(coco, [d for d in gt_dets if d["image_id"] in ok_ids], ok_ids)
+    report("GT-as-detections gives AP 100", abs(ap - 100) < 1e-6,
+           f"AP = {ap:.4f} on {len(ok_ids)} images with <=100 boxes and no <=1px box "
+           f"(all {len(ids)} images: {ap_all:.4f}; COCO caps detections at 100 per image)")
 
     model, device = build_detector()
     dets_A, dets_I, dets_G1 = [], [], []

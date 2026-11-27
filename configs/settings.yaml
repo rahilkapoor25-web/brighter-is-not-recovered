@@ -1,4 +1,5 @@
-# All tunable settings live here. Values marked TBD are chosen on the DEV set only,
+# All tunable settings live here. Values below were chosen on the DEV set only (src/tune_on_dev.py,
+# results/logs/04_dev_tuning.log),
 # then this file is committed and tagged (protocol-frozen) before the single test run.
 
 seed: 42
@@ -7,7 +8,7 @@ bootstrap_B: 1000
 data:
   dark_dir: RGB_Dark/JPEGImages
   normal_dir: RGB_Normal/JPEGImages
-  test_ann: annotations/lis_coco_png_test+1.json   # confirm exact name after download
+  test_ann: annotations/lis_coco_png_test+1.json   # released (privacy-filtered) test split, dark-side ids
   dev_ann: annotations/lis_coco_png_train.json     # dev = subset of the train split
   dev_size: 300
 
@@ -15,9 +16,9 @@ detector:
   name: torchvision maskrcnn_resnet50_fpn (COCO_V1 weights, frozen)
 
 tuned_on_dev:
-  global_gamma: TBD
-  sci_weight: TBD        # easy / medium / difficult
-  score_threshold_tau: TBD
+  global_gamma: 0.7
+  sci_weight: medium     # easy / medium / difficult
+  score_threshold_tau: 0.6
 
 extension:            # E1: Zero-DCE++ then OpenCV non-local-means denoising
-  nlm_h: TBD          # denoising strength, chosen on dev
+  nlm_h: 3             # denoising strength, chosen on dev

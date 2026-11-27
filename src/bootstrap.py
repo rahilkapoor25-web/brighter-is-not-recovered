@@ -18,7 +18,7 @@ import numpy as np
 from pycocotools.cocoeval import COCOeval
 
 from src.common import RESULTS, WORK, load_config, set_seed
-from src.evaluate import load_gt
+from src.evaluate import load_gt, box_ap
 
 
 class FastAP:
@@ -88,6 +88,14 @@ def main():
         print(f"[bootstrap] evaluated arm {a}")
 
     full = {a: fast[a].ap(img_ids) for a in args.arms}
+    # bootstrap code checks (proposal Section 6.6): each image once, and every image twice,
+    # must both reproduce the standard pycocotools AP of the full test set
+    a0 = args.arms[0]
+    ref = box_ap(coco, json.load(open(os.path.join(RESULTS, "detections", args.split, f"{a0}.json"))))[0]
+    once, twice = full[a0][0], fast[a0].ap(img_ids + img_ids)[0]
+    ok = abs(once - ref) < 1e-9 and abs(twice - ref) < 1e-9
+    print(f"[{'PASS' if ok else 'FAIL'}] bootstrap check on arm {a0}: pycocotools {ref:.6f}, "
+          f"each image once {once:.6f}, every image twice {twice:.6f}")
     rng = np.random.RandomState(cfg["seed"])
     samples = []
     for b in range(B):
