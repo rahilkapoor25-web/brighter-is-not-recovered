@@ -1,1 +1,9 @@
-
+torch>=2.0
+torchvision>=0.15
+pycocotools
+numpy
+pillow
+opencv-python
+pyyaml
+huggingface_hub
+matplotlib
