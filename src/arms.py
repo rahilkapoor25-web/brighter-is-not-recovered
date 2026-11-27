@@ -54,16 +54,69 @@ def match_gamma(dark_uint8, target_luma, lo=1e-3, hi=1e3, iters=60):
     return float(np.exp((a + b) / 2)), True
 
 
+class ArmMaker:
+    """Builds the detector input for every arm of one image, caching enhancer outputs.
+
+    Arms:
+      A, N, I, G, gamma_<g>      as above
+      Z, S, E                    enhancers (S uses the SCI weight from the config)
+      M_Z, M_S, M_E              gamma matched to the mean luma of that enhancer's output
+      S_easy, S_medium, S_difficult   SCI weight ablation
+      E1                         extension: Zero-DCE++ followed by OpenCV non-local-means denoising
+    """
+
+    def __init__(self, cfg, device=None):
+        self.cfg, self.device = cfg, device
+        self.enh = {}
+        self.gamma_log = {}          # arm -> (gamma, reached) for the current image
+
+    def _enhancer(self, key):
+        if key not in self.enh:
+            from src.enhancers import Enhancer
+            if key.startswith("S_"):
+                self.enh[key] = Enhancer("S", self.device, sci_weight=key.split("_", 1)[1])
+            elif key == "S":
+                self.enh[key] = Enhancer("S", self.device, sci_weight=self.cfg["tuned_on_dev"]["sci_weight"])
+            else:
+                self.enh[key] = Enhancer(key, self.device)
+        return self.enh[key]
+
+    def new_image(self, dark, normal):
+        self.dark, self.normal, self.cache, self.gamma_log = dark, normal, {}, {}
+
+    def get(self, arm):
+        if arm in self.cache:
+            return self.cache[arm]
+        d = self.dark
+        if arm == "A":
+            x = d
+        elif arm == "N":
+            x = self.normal
+        elif arm == "I":
+            x = d.copy()
+        elif arm == "G":
+            x = apply_gamma(d, float(self.cfg["tuned_on_dev"]["global_gamma"]))
+        elif arm.startswith("gamma_"):
+            x = apply_gamma(d, float(arm.split("_", 1)[1]))
+        elif arm in ("Z", "S", "E") or arm.startswith("S_"):
+            x = self._enhancer(arm)(d)
+        elif arm.startswith("M_"):
+            target = mean_luma(self.get(arm[2:]))
+            g, reached = match_gamma(d, target)
+            self.gamma_log[arm] = (g, reached)
+            x = apply_gamma(d, g)
+        elif arm == "E1":
+            import cv2
+            h = float(self.cfg["extension"]["nlm_h"])
+            x = cv2.fastNlMeansDenoisingColored(self.get("Z"), None, h, h, 7, 21)
+        else:
+            raise ValueError(f"unknown arm {arm}")
+        self.cache[arm] = x
+        return x
+
+
 def make_input(arm, dark, normal, cfg):
-    """Return the detector input for one arm. Enhancer arms are added later."""
-    if arm == "A":
-        return dark
-    if arm == "N":
-        return normal
-    if arm == "I":
-        return dark.copy()
-    if arm == "G":
-        return apply_gamma(dark, float(cfg["tuned_on_dev"]["global_gamma"]))
-    if arm.startswith("gamma_"):              # e.g. gamma_0.5, used to choose G on dev
-        return apply_gamma(dark, float(arm.split("_", 1)[1]))
-    raise ValueError(f"unknown arm {arm}")
+    """Single-arm helper (no enhancers); used by the sanity checks."""
+    m = ArmMaker(cfg)
+    m.new_image(dark, normal)
+    return m.get(arm)

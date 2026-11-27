@@ -18,3 +18,6 @@ tuned_on_dev:
   global_gamma: TBD
   sci_weight: TBD        # easy / medium / difficult
   score_threshold_tau: TBD
+
+extension:            # E1: Zero-DCE++ then OpenCV non-local-means denoising
+  nlm_h: TBD          # denoising strength, chosen on dev

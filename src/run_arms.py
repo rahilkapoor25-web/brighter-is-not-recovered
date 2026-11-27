@@ -9,7 +9,7 @@ import argparse, csv, json, os, time
 from src.common import RESULTS, WORK, load_config, set_seed, ensure_dirs
 from src.data import load_rgb
 from src.detector import build_detector, detect
-from src.arms import make_input, mean_luma
+from src.arms import ArmMaker, mean_luma
 
 
 def main():
@@ -36,16 +36,22 @@ def main():
         return
 
     model, device = build_detector()
+    maker = ArmMaker(cfg, device)
     dets = {a: [] for a in arms}
     logs = {a: [] for a in arms}
     t0 = time.time()
     for k, im in enumerate(images):
         dark = load_rgb(args.data_dir, im["dark_path"], im["width"], im["height"])
         normal = load_rgb(args.data_dir, im["normal_path"], im["width"], im["height"])
+        maker.new_image(dark, normal)
         for a in arms:
-            x = make_input(a, dark, normal, cfg)
+            x = maker.get(a)
             dets[a] += detect(model, device, x, im["id"])
-            logs[a].append({"image_id": im["id"], "mean_luma": round(mean_luma(x), 6)})
+            row = {"image_id": im["id"], "mean_luma": round(mean_luma(x), 6)}
+            if a in maker.gamma_log:   # matched-gamma arms: record gamma and whether the match was reachable
+                g, reached = maker.gamma_log[a]
+                row.update(gamma=round(g, 6), match_reached=reached)
+            logs[a].append(row)
         if (k + 1) % 100 == 0:
             print(f"[run_arms] {k+1}/{len(images)} images, {time.time()-t0:.0f}s")
 
