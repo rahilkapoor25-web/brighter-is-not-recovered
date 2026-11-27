@@ -105,9 +105,9 @@ class ArmMaker:
             g, reached = match_gamma(d, target)
             self.gamma_log[arm] = (g, reached)
             x = apply_gamma(d, g)
-        elif arm == "E1":
+        elif arm == "E1" or arm.startswith("E1_h"):      # E1_h5 = E1 with strength 5 (dev tuning)
             import cv2
-            h = float(self.cfg["extension"]["nlm_h"])
+            h = float(arm[4:]) if arm.startswith("E1_h") else float(self.cfg["extension"]["nlm_h"])
             x = cv2.fastNlMeansDenoisingColored(self.get("Z"), None, h, h, 7, 21)
         else:
             raise ValueError(f"unknown arm {arm}")

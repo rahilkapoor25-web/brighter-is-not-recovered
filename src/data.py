@@ -82,6 +82,15 @@ def build_gt(data_dir, ann_rel, dark_rel, normal_rel, out_path, limit=None, seed
             "area": a.get("area", w * h), "iscrowd": a.get("iscrowd", 0),
         })
 
+    # report anything that can stop ground truth from scoring a perfect AP against itself
+    per_img = {}
+    for a in new_anns:
+        per_img[a["image_id"]] = per_img.get(a["image_id"], 0) + 1
+    degenerate = sum(1 for a in new_anns if a["bbox"][2] <= 1 or a["bbox"][3] <= 1)
+    crowd = sum(1 for a in new_anns if a["iscrowd"])
+    print(f"[data]   boxes with width or height <= 1 px: {degenerate}; iscrowd boxes: {crowd}; "
+          f"max boxes in one image: {max(per_img.values()) if per_img else 0}")
+
     gt = {"images": new_images, "annotations": new_anns,
           "categories": [{"id": i + 1, "name": c} for i, c in enumerate(CLASSES)]}
     json.dump(gt, open(out_path, "w"))

@@ -29,7 +29,7 @@ def build_detector(device=None, pretrained=True):
 @torch.inference_mode()
 def detect(model, device, img_uint8, image_id):
     """Run the detector on one HxWx3 uint8 RGB image; return COCO-format detections."""
-    x = torch.from_numpy(img_uint8).permute(2, 0, 1).float().div(255).to(device)
+    x = torch.from_numpy(np.array(img_uint8, copy=True)).permute(2, 0, 1).float().div(255).to(device)
     out = model([x])[0]
     boxes = out["boxes"].cpu().numpy()
     scores = out["scores"].cpu().numpy()
