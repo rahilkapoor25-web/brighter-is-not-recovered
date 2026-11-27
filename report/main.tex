@@ -19,7 +19,11 @@ Low-light enhancers make dark photographs look better, but a detector does not j
 We run a frozen COCO-pretrained Mask R-CNN on real, pixel-aligned dark/normal pairs from LIS
 (\NTest\ released test pairs) and ask how much of its dark-to-normal box-AP gap
 (\GapAP\ AP) three public enhancers recover, and whether any recovery exceeds what a gamma curve
-matched to the same mean brightness gives. With paired-bootstrap intervals, \AbsSummary
+matched to the same mean brightness gives. Our pre-declared expectation was negative. It was wrong: with paired-bootstrap
+intervals, Zero-DCE++ and SCI close \GCZ\ and \GCS\ of the gap (intervals entirely above 0.25), EnlightenGAN \GCE, and all three
+beat their brightness-matched gamma by \LS--\LE\ AP. A single dev-tuned global gamma already closes \GCG, so most of the
+enhancers' advantage over it is small (\CEvsG\ to \CSvsG\ AP). Enhancement adds about 0.6--0.7 unmatched detections per image,
+and at the darkest exposure (100$\times$) three quarters of the gap remains.
 \end{abstract}
 
 \section{Problem}
@@ -80,16 +84,29 @@ Zero-DCE++'s curve map is resized to the exact input size instead of cropping to
 \textbf{Setup.} Settings chosen on dev only (\cref{sec:changes}): $\gamma=\GammaG$, SCI weight \SciWeight, $\tau=\Tau$, NL-means $h=\NlmH$.
 The protocol was committed and tagged \texttt{protocol-frozen} before the single test run. Hardware: \Hardware.
 \textbf{Sanity checks} (dev): identity and $\gamma{=}1$ reproduce arm A exactly; PNG storage is lossless; shuffled detections give AP \ShuffleAP;
-the bootstrap gives the full-set AP when each image is used once or twice. \GTCheckText
+the bootstrap gives the full-set AP when each image is used once or twice. Ground truth submitted as detections scores 100.00 AP
+on dev images with at most 100 boxes; one dev image has 102 boxes, and COCO's 100-detections-per-image cap makes 100 unreachable there.
 \textbf{Reference.} Our dark test AP is \APA, versus 22.8 reported by LIS for a COCO Mask R-CNN on the full 669-image set (difference \LisDiff, inside
 the pre-declared 5-point check).
 
 \input{table_main}
 
 \textbf{RQ1: how much of the gap.} The dark-to-normal gap is \GapAP\ AP [\GapLo, \GapHi], above the pre-declared 2-AP cutoff, so GC is reported as stable.
-\RQOneText
+H1 predicted that every method's 95\% GC interval would lie below 0.25. \textbf{H1 is not supported.}
+Zero-DCE++ (GC \GCZ\ [\GCLoZ, \GCHiZ]) and SCI (\GCS\ [\GCLoS, \GCHiS]) lie entirely above 0.25; EnlightenGAN
+(\GCE\ [\GCLoE, \GCHiE]) and global gamma (\GCG\ [\GCLoG, \GCHiG]) straddle it. Every method improves on the dark input
+($\Delta$AP intervals all above zero), but even the best leaves about two thirds of the gap.
 
-\textbf{RQ2: beyond brightness.} \RQTwoText
+\textbf{RQ2: beyond brightness.} H2 predicted that no enhancer would be labelled ``meaningfully helps beyond brightness''. \textbf{H2 is not supported}:
+$L$ is \LZ\ [\LLoZ, \LHiZ] for Zero-DCE++, \LS\ [\LLoS, \LHiS] for SCI and \LE\ [\LLoE, \LHiE] for EnlightenGAN (98.3\% intervals), all
+entirely above $+1$ AP. We then investigated why the margin is so large (exploratory, not pre-registered). The enhancers make
+images far brighter than the dev-tuned global gamma (mean luma \LumaZ\ for Zero-DCE++ vs \LumaG\ for G and \LumaN\ for normal light),
+so the matched arm needs a very small $\gamma$ (median \GammaMZ\ for M$_\mathrm{Z}$). A global curve that steep amplifies noise and
+flattens highlights, and the matched arms score \emph{below} G (G $-$ M$_\mathrm{Z}$ = \CGvsMZ\ [\CGvsMZLo, \CGvsMZHi]; M$_\mathrm{E}$ is even below the dark input).
+Compared with the better brightness-only baseline G, the enhancers' advantage shrinks to \CZvsG\ [\CZvsGLo, \CZvsGHi] (Zero-DCE++),
+\CSvsG\ [\CSvsGLo, \CSvsGHi] (SCI) and \CEvsG\ [\CEvsGLo, \CEvsGHi] (EnlightenGAN). So the learned enhancers do something a
+\emph{brightness-matched} curve cannot, namely brightening adaptively without blowing out the image, but most of their gain over the dark
+input is reachable with one well-chosen gamma.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{../results/figures/fig_gap_closure.png}\\[2pt]
@@ -99,12 +116,23 @@ the pre-declared 5-point check).
 
 \subsection{Ablation: which SCI weight file}
 \label{sec:ablation}
-SCI ships three weight files trained for different darkness levels. \AblationText
+SCI ships three weight files trained for different darkness levels. On test, box AP is \APSeasy\ (easy), \APSmedium\ (medium,
+chosen on dev) and \APSdifficult\ (difficult). Medium and difficult tied on dev; on test difficult is \CSdifficultvsSmedium\
+[\CSdifficultvsSmediumLo, \CSdifficultvsSmediumHi] AP better and medium is \CSmediumvsSeasy\ [\CSmediumvsSeasyLo, \CSmediumvsSeasyHi]
+better than easy. The ablation shows that the weight file is not a detail: the ``easy'' weights lose about a quarter of SCI's gain, so a
+comparison that used the wrong file would understate SCI. Our conclusions use the dev-chosen file, not the best test value.
 
 \subsection{Failure analysis}
 \label{sec:failure}
 \input{table_objects}
-\FailureText
+H3 predicted that learned enhancers add unmatched detections. \textbf{H3 is supported}: at $\tau=\Tau$ the change in unmatched detections
+per image is \dFPZ\ [\dFPLoZ, \dFPHiZ] (Zero-DCE++), \dFPS\ [\dFPLoS, \dFPHiS] (SCI) and \dFPE\ [\dFPLoE, \dFPHiE] (EnlightenGAN), versus
+\dFPG\ for global gamma (\cref{tab:objects}). The extra boxes are a real cost, but recoveries dominate: Zero-DCE++ recovers \RecZ\ objects
+the dark input missed and loses \LostZ. The matched-gamma arms are the clearest failure: M$_\mathrm{E}$ loses more objects (\LostME) than it
+recovers (\RecME), consistent with over-brightened, noisy inputs. By darkness (\cref{fig:dark}), all methods fail at the extremes: at
+100$\times$ the dark input scores \SliceHundredA\ AP, Zero-DCE++ \SliceHundredZ\ and normal light \SliceHundredN, so roughly three quarters
+of that gap is left. \Cref{fig:examples} shows typical cases: enhancement reveals large objects (cars, chairs) but not small, noisy ones,
+and adds boxes on textured noise.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=0.9\linewidth]{../results/figures/fig_examples.png}
@@ -113,11 +141,34 @@ SCI ships three weight files trained for different darkness levels. \AblationTex
 
 \subsection{Extension: denoising and darkness slices}
 \label{sec:extension}
-\ExtensionText
+\textbf{Denoising after enhancement (E1).} LIS reported that adding a denoiser helped. We applied OpenCV NL-means~\cite{buades2005nlm}
+after Zero-DCE++, with the strength chosen on dev (weakest tested, $h=\NlmH$; stronger denoising lowered dev AP monotonically). On test E1
+scores \APEone, \CEonevsZ\ [\CEonevsZLo, \CEonevsZHi] AP relative to Zero-DCE++ alone. A classical denoiser applied after brightening
+therefore does not reproduce the LIS gain; a plausible reason is that smoothing also removes fine texture the detector relies on.
+\textbf{New data slice: darkness level.} LIS provides subsets by exposure ratio. Re-scoring the same detections per subset shows that the dark
+input falls from \SliceTenA\ AP (10$\times$) to \SliceHundredA\ (100$\times$) while normal light stays between 46 and 52; Zero-DCE++ adds
++3.7 AP at 10$\times$ but +11.1 at 100$\times$ (\cref{fig:dark}). Enhancement helps most where it is needed most, yet the absolute gap
+there is largest.
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{../results/figures/fig_by_darkness.png}
+\caption{Box AP by exposure ratio (LIS subsets of the test set; same detections).}\label{fig:dark}\end{figure}
 
 \section{Changes from the proposal}
 \label{sec:changes}
-\ChangesText
+\textbf{Gates.} All pre-declared gates passed: sanity checks (identity, $\gamma{=}1$, lossless storage, shuffled labels, bootstrap
+reproduction); the LIS reference check (dark AP \APA, \LisDiff\ from 22.8, inside $\pm$5); and the 2-AP cutoff (gap lower bound \GapLo), so GC
+is reported as stable.
+\textbf{Against the pre-declared direction (18 Oct).} We expected enhancement to recover little and mostly through brightness. H1 and
+H2 are \emph{not supported} and H3 is supported; we report this as stated, without changing the hypotheses or margins. The exploratory
+comparison with the tuned global gamma (\cref{sec:exp}) is added after the fact and labelled as such.
+\textbf{Changed.} (i) The public LIS test set has 604 pairs (65 scenes removed by the authors for privacy), not 669.
+(ii) The protocol was frozen on 27 Nov at commit \texttt{3f262ba} (branch \texttt{protocol-frozen}), not in Week 6; before that, the test split was
+used only for arm A, as the proposal allowed for the LIS check. (iii) Dev is a fixed 300-image subset of the train split rather than the full
+split, for time. (iv) The dev gamma grid was widened from 0.2--0.7 to 0.2--0.9 after the best value fell on its edge (dev only).
+(v) EnlightenGAN is run from an ONNX conversion of the released generator, and Zero-DCE++'s curve map is resized rather than the image cropped.
+(vi) The ground-truth sanity check excludes images with more than 100 boxes (COCO's detection cap).
+\textbf{Dropped and added.} Following the pre-declared order, E2 (ExDark) and E3 (TIDE error breakdown) were dropped; E1 was kept. The
+darkness-slice analysis is new.
 
 \section{Limitations}
 One frozen detector family, eight classes and sRGB only (LIS RAW is out of scope). Only enhancers with public weights.

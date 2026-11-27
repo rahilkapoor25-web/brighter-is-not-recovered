@@ -40,6 +40,9 @@ python -m src.run_arms --data_dir "$DATA_DIR" --split test \
 python -m src.evaluate --split test | tee $LOG/06_test_ap.log
 python -m src.bootstrap --arms A N G $ENH_ARMS $MATCHED $ABLATION $EXT | tee $LOG/07_bootstrap.log
 
+# 4b. exploratory follow-ups (not pre-registered): enhancers vs tuned gamma, input brightness
+python -m src.extra_analysis | tee $LOG/07b_extra.log
+
 # 5. object-level counts (recovered / lost / dFP) vs the dark input
 python -m src.objects counts --arms G $ENH_ARMS $MATCHED $EXT | tee $LOG/08_objects.log
 
