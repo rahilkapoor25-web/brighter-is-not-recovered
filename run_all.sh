@@ -26,7 +26,7 @@ python -m src.sanity_checks --data_dir "$DATA_DIR" | tee $LOG/02_sanity.log
 if [ "$1" == "tune" ]; then
   # dev only: every candidate setting, then pick the best and write configs/settings.yaml
   python -m src.run_arms --data_dir "$DATA_DIR" --split dev --arms A N \
-      gamma_0.2 gamma_0.3 gamma_0.4 gamma_0.5 gamma_0.6 gamma_0.7 \
+      gamma_0.2 gamma_0.3 gamma_0.4 gamma_0.5 gamma_0.6 gamma_0.7 gamma_0.8 gamma_0.9 \
       S_easy S_medium S_difficult E1_h3 E1_h5 E1_h10 | tee $LOG/03_dev_runs.log
   python -m src.tune_on_dev | tee $LOG/04_dev_tuning.log
   exit 0

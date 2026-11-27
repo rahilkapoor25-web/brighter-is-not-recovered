@@ -1,0 +1,138 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\usepackage{graphicx,booktabs,amsmath,amssymb,multirow,xcolor}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\def\confName{UCS532}
+\def\confYear{2026}
+\input{numbers}   % every number below is generated from results/tables by src/report_numbers.py
+
+\title{Brighter Is Not Recovered: How Much of the Dark-to-Normal Detection Gap\\Do Off-the-Shelf Low-Light Enhancers Close for a Frozen Detector?}
+\author{Rahil Kapoor\\Roll No. 1024170352\\UCS532 Computer Vision, Problem P05\\
+{\small Code: \url{https://github.com/rahilkapoor25-web/brighter-is-not-recovered}}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Low-light enhancers make dark photographs look better, but a detector does not judge appearance.
+We run a frozen COCO-pretrained Mask R-CNN on real, pixel-aligned dark/normal pairs from LIS
+(\NTest\ released test pairs) and ask how much of its dark-to-normal box-AP gap
+(\GapAP\ AP) three public enhancers recover, and whether any recovery exceeds what a gamma curve
+matched to the same mean brightness gives. With paired-bootstrap intervals, \AbsSummary
+\end{abstract}
+
+\section{Problem}
+\label{sec:problem}
+In low light a camera collects few photons: images are dark, colours fade and noise becomes a large part of the signal.
+Detectors trained on well-lit COCO~\cite{lin2014coco} lose accuracy on such inputs.
+Low-light image enhancement (LLIE) methods~\cite{li2022zerodcepp,ma2022sci,jiang2021enlightengan} are designed and judged
+by how the output looks to people. We ask instead: \emph{for a frozen COCO detector on real dark/normal pairs, how much of the
+dark-to-normal detection gap do off-the-shelf enhancers recover, and is any benefit more than brightening?}
+We answer three questions:
+\textbf{RQ1} what fraction of the box-AP gap each method closes (gap closure, GC);
+\textbf{RQ2} whether each learned enhancer beats a gamma curve matched to its own mean brightness, image by image ($L(m)$);
+\textbf{RQ3} which objects enhancement recovers or loses, and how many unmatched detections it adds.
+The contribution is a controlled measurement, not a new algorithm.
+
+\section{Related work}
+\label{sec:related}
+\textbf{Paired real data.} LIS~\cite{chen2023lis} provides tripod-aligned dark/normal sRGB and RAW pairs with COCO-style labels and
+tests enhance-then-detect pipelines with a COCO-trained Mask R-CNN~\cite{he2017maskrcnn}: Zero-DCE and EnlightenGAN leave box AP near
+the dark baseline (22.8), while adding a denoiser raised it to 31.2. Its message is that noise, not darkness alone, limits detection.
+We reuse its data and fixed-detector setting and add what it does not report: the same detector on normal-light images (a reference
+for the size of the gap), a brightness-matched control, and object-level counts.
+\textbf{Enhancement judged by a task.} Liu \etal~\cite{liu2021benchmarking} and the survey of Li \etal~\cite{li2022survey} show that visual
+quality and dark-face-detection accuracy can disagree, without pixel-aligned references.
+\textbf{Empirical studies.} Wu \etal~\cite{wu2024empirical} fine-tune detectors on enhanced ExDark~\cite{loh2019exdark} images and find
+inconsistent, sometimes harmful effects; this asks whether enhancement helps a model that adapted to it, whereas we keep the model fixed.
+\textbf{Detection-oriented methods.} MAET~\cite{cui2021maet}, FeatEnHancer~\cite{hashmi2023featenhancer} and YOLA~\cite{hong2024yola} change the detector or
+add feature-level modules; YOLA also reports several enhancers below a no-enhancement baseline. We change only the input, so any AP change is
+attributable to the image.
+
+\section{Method}
+\label{sec:method}
+\textbf{Data.} LIS~\cite{chen2023lis} (CC BY 4.0, Hugging Face release). We use \texttt{RGB\_Dark} and \texttt{RGB\_Normal} at 1200$\times$800 and
+the \texttt{lis\_coco\_png} annotations (0-based ids with the corrected class order given by the authors). The released test split has
+\NTest\ pairs (\NTestBoxes\ boxes); the authors removed 65 test scenes for privacy, so the paper's 669 is not available.
+A fixed-seed subset of \NDev\ train pairs is the development (dev) set used for every choice of setting.
+\textbf{Detector (reused).} torchvision Mask R-CNN R50-FPN, COCO weights, frozen; only boxes are used. COCO labels are mapped by name to the eight
+LIS classes and other classes are discarded.
+\textbf{Arms.} Each test image is given to the detector in several versions (\cref{tab:main}):
+A dark; N normal; G global gamma $x^\gamma$ with one $\gamma$ chosen on dev;
+Z Zero-DCE++~\cite{li2022zerodcepp}; S SCI~\cite{ma2022sci}; E EnlightenGAN~\cite{jiang2021enlightengan} (all released weights, no training);
+and for each enhancer $m$ a matched-gamma arm M$_m$: per image, bisection finds the $\gamma_i$ for which the mean sRGB luma
+$\bar Y=\mathrm{mean}(0.299R+0.587G+0.114B)$ of $x_i^{\gamma_i}$ equals that of $m(x_i)$.
+All arms are 8-bit RGB at the same resolution.
+\textbf{Metrics.} COCO box AP (pycocotools), AP50, $\Delta\mathrm{AP}(m)=\mathrm{AP}(m)-\mathrm{AP}(A)$, gap closure
+$\mathrm{GC}(m)=\Delta\mathrm{AP}(m)/(\mathrm{AP}(N)-\mathrm{AP}(A))$, and learned contribution $L(m)=\mathrm{AP}(m)-\mathrm{AP}(M_m)$.
+Object counts use one score threshold $\tau$ (max F1 on dark dev images), class-aware greedy matching at IoU$\ge$0.5.
+\textbf{Statistics.} Paired bootstrap over test images~\cite{efron1993bootstrap}, $B=\BootB$, seed \Seed; every arm uses the same draws.
+$L(m)$ decisions use Bonferroni 98.3\% intervals with the pre-declared $\pm$1.0 AP practical margin.
+\textbf{Implemented vs reused.} Reused: detector and weights (torchvision), enhancer architectures and weights (official repositories, pinned
+commits, SHA-256-checked; EnlightenGAN via the MIT-licensed ONNX conversion of the released generator), pycocotools, OpenCV NL-means~\cite{buades2005nlm}.
+Implemented: data pairing and label cleaning, all arms, brightness matching, a bootstrap that re-uses pycocotools' per-image matching
+(verified to give AP identical to a full re-evaluation), object matching, sanity checks, slices and figures.
+Zero-DCE++'s curve map is resized to the exact input size instead of cropping to a multiple of 12.
+
+\section{Experiments}
+\label{sec:exp}
+\textbf{Setup.} Settings chosen on dev only (\cref{sec:changes}): $\gamma=\GammaG$, SCI weight \SciWeight, $\tau=\Tau$, NL-means $h=\NlmH$.
+The protocol was committed and tagged \texttt{protocol-frozen} before the single test run. Hardware: \Hardware.
+\textbf{Sanity checks} (dev): identity and $\gamma{=}1$ reproduce arm A exactly; PNG storage is lossless; shuffled detections give AP \ShuffleAP;
+the bootstrap gives the full-set AP when each image is used once or twice. \GTCheckText
+\textbf{Reference.} Our dark test AP is \APA, versus 22.8 reported by LIS for a COCO Mask R-CNN on the full 669-image set (difference \LisDiff, inside
+the pre-declared 5-point check).
+
+\input{table_main}
+
+\textbf{RQ1: how much of the gap.} The dark-to-normal gap is \GapAP\ AP [\GapLo, \GapHi], above the pre-declared 2-AP cutoff, so GC is reported as stable.
+\RQOneText
+
+\textbf{RQ2: beyond brightness.} \RQTwoText
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{../results/figures/fig_gap_closure.png}\\[2pt]
+\includegraphics[width=\linewidth]{../results/figures/fig_learned_contrib.png}
+\caption{Top: gap closure with 95\% intervals (dashed: GC = 0.25, H1). Bottom: $L(m)$ with Bonferroni 98.3\% intervals; grey band $\pm$1 AP.}
+\label{fig:gc}\end{figure}
+
+\subsection{Ablation: which SCI weight file}
+\label{sec:ablation}
+SCI ships three weight files trained for different darkness levels. \AblationText
+
+\subsection{Failure analysis}
+\label{sec:failure}
+\input{table_objects}
+\FailureText
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.9\linewidth]{../results/figures/fig_examples.png}
+\caption{Random test images (fixed seed): dark, Zero-DCE++, its brightness-matched gamma, and normal light. Boxes: detections with score $\ge\tau$.}
+\label{fig:examples}\end{figure*}
+
+\subsection{Extension: denoising and darkness slices}
+\label{sec:extension}
+\ExtensionText
+
+\section{Changes from the proposal}
+\label{sec:changes}
+\ChangesText
+
+\section{Limitations}
+One frozen detector family, eight classes and sRGB only (LIS RAW is out of scope). Only enhancers with public weights.
+The brightness control matches mean sRGB luma, not local contrast, noise or colour, so a positive $L(m)$ would not say \emph{what} helps.
+LIS scenes are mostly static indoor/outdoor scenes and may not represent driving or surveillance.
+The released test set is 604 rather than 669 pairs, so our absolute numbers are not directly comparable with the LIS paper.
+
+{\small\bibliographystyle{ieeenat_fullname}\bibliography{refs}}
+
+\section*{Contribution statement}
+Rahil Kapoor (sole author): research question and proposal, experimental protocol and pre-declared hypotheses, running all experiments on Kaggle,
+checking results, and the final report and slides.
+
+\section*{AI declaration}
+Claude (Anthropic) was used to help draft the proposal text, to write most of the code in the repository (data loading, arms, evaluation,
+bootstrap, figures), and to draft this report from the generated result tables. All numbers come from committed logs produced by
+\texttt{run\_all.sh}; the author reviewed the code and text and is responsible for the content.
+\end{document}

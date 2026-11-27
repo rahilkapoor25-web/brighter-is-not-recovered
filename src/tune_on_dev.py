@@ -15,7 +15,7 @@ from src.common import ROOT, RESULTS, WORK
 from src.evaluate import load_gt, box_ap
 from src.objects import choose_tau
 
-GAMMAS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+GAMMAS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 SCI_WEIGHTS = ["easy", "medium", "difficult"]
 NLM_H = [3, 5, 10]
 CANDIDATES = [f"gamma_{g}" for g in GAMMAS] + [f"S_{w}" for w in SCI_WEIGHTS] + [f"E1_h{h}" for h in NLM_H]
