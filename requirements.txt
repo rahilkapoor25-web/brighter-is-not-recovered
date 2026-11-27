@@ -7,3 +7,4 @@ opencv-python
 pyyaml
 huggingface_hub
 matplotlib
+onnxruntime-gpu   # EnlightenGAN (use onnxruntime on CPU-only machines)
