@@ -196,7 +196,8 @@ s = pres.addSlide({ masterName: "DARK" });
 s.addText("Limitations and repo", { placeholder: "title" });
 s.addText(bullets([
   "One frozen detector, 8 classes, sRGB only",
-  "Brightness control matches mean luma only",
+  "Matched γ matches mean luma only: a weak control",
+  "One score threshold (τ=0.6), no sensitivity test",
   "604 of 669 test pairs are public",
   `Code + logs: ${REPO}`,
 ]).map((r) => ({ ...r, options: { ...r.options, color: WHITE } })),

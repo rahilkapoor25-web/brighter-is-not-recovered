@@ -21,8 +21,9 @@ We run a frozen COCO-pretrained Mask R-CNN on real, pixel-aligned dark/normal pa
 (\GapAP\ AP) three public enhancers recover, and whether any recovery exceeds what a gamma curve
 matched to the same mean brightness gives. Our pre-declared expectation was negative. It was wrong: with paired-bootstrap
 intervals, Zero-DCE++ and SCI close \GCZ\ and \GCS\ of the gap (intervals entirely above 0.25), EnlightenGAN \GCE, and all three
-beat their brightness-matched gamma by \LS--\LE\ AP. A single dev-tuned global gamma already closes \GCG, so most of the
-enhancers' advantage over it is small (\CEvsG\ to \CSvsG\ AP). Enhancement adds about 0.6--0.7 unmatched detections per image,
+beat their brightness-matched gamma by \LS--\LE\ AP. That control, however, matches only mean luminance with one global curve
+and proved weak (it scores below a single dev-tuned gamma); against the tuned gamma, which already closes \GCG\ of the gap, the
+enhancers' advantage is small (\CEvsG\ to \CSvsG\ AP). Enhancement adds about 0.6--0.7 unmatched detections per image,
 and at the darkest exposure (100$\times$) three quarters of the gap remains.
 \end{abstract}
 
@@ -67,7 +68,9 @@ A dark; N normal; G global gamma $x^\gamma$ with one $\gamma$ chosen on dev;
 Z Zero-DCE++~\cite{li2022zerodcepp}; S SCI~\cite{ma2022sci}; E EnlightenGAN~\cite{jiang2021enlightengan} (all released weights, no training);
 and for each enhancer $m$ a matched-gamma arm M$_m$: per image, bisection finds the $\gamma_i$ for which the mean sRGB luma
 $\bar Y=\mathrm{mean}(0.299R+0.587G+0.114B)$ of $x_i^{\gamma_i}$ equals that of $m(x_i)$.
-All arms are 8-bit RGB at the same resolution.
+All arms are 8-bit RGB at the same resolution. Dark images are camera JPEGs and normal images PNGs (both 1200$\times$800); every
+image is decoded to RGB with PIL, and all three enhancers and the detector receive RGB (for the EnlightenGAN ONNX export we verified
+from its graph that channel 0 is treated as red; \texttt{src/check\_channel\_order.py}).
 \textbf{Metrics.} COCO box AP (pycocotools), AP50, $\Delta\mathrm{AP}(m)=\mathrm{AP}(m)-\mathrm{AP}(A)$, gap closure
 $\mathrm{GC}(m)=\Delta\mathrm{AP}(m)/(\mathrm{AP}(N)-\mathrm{AP}(A))$, and learned contribution $L(m)=\mathrm{AP}(m)-\mathrm{AP}(M_m)$.
 Object counts use one score threshold $\tau$ (max F1 on dark dev images), class-aware greedy matching at IoU$\ge$0.5.
@@ -82,7 +85,10 @@ Zero-DCE++'s curve map is resized to the exact input size instead of cropping to
 \section{Experiments}
 \label{sec:exp}
 \textbf{Setup.} Settings chosen on dev only (\cref{sec:changes}): $\gamma=\GammaG$, SCI weight \SciWeight, $\tau=\Tau$, NL-means $h=\NlmH$.
-The protocol was committed and tagged \texttt{protocol-frozen} before the single test run. Hardware: \Hardware.
+The protocol was committed (commit \texttt{3f262ba}, branch \texttt{protocol-frozen}) before the single test run. Hardware: \Hardware.
+For EnlightenGAN, onnxruntime's CUDA provider failed on one convolution layer (cuDNN frontend: ``OP not supported'') on the first test
+image, and onnxruntime fell back to its CPU provider for all images. This changed only run time; the network, weights and float32
+arithmetic are the same, and every EnlightenGAN output in the results was produced the same way.
 \textbf{Sanity checks} (dev): identity and $\gamma{=}1$ reproduce arm A exactly; PNG storage is lossless; shuffled detections give AP \ShuffleAP;
 the bootstrap gives the full-set AP when each image is used once or twice. Ground truth submitted as detections scores 100.00 AP
 on dev images with at most 100 boxes; one dev image has 102 boxes, and COCO's 100-detections-per-image cap makes 100 unreachable there.
@@ -124,7 +130,8 @@ comparison that used the wrong file would understate SCI. Our conclusions use th
 \subsection{Failure analysis}
 \label{sec:failure}
 \input{table_objects}
-H3 predicted that learned enhancers add unmatched detections. \textbf{H3 is supported}: at $\tau=\Tau$ the change in unmatched detections
+H3 predicted that learned enhancers add unmatched detections. \textbf{H3 is supported} at the one threshold we tested (no
+sensitivity analysis; see Limitations): at $\tau=\Tau$ the change in unmatched detections
 per image is \dFPZ\ [\dFPLoZ, \dFPHiZ] (Zero-DCE++), \dFPS\ [\dFPLoS, \dFPHiS] (SCI) and \dFPE\ [\dFPLoE, \dFPHiE] (EnlightenGAN), versus
 \dFPG\ for global gamma (\cref{tab:objects}). The extra boxes are a real cost, but recoveries dominate: Zero-DCE++ recovers \RecZ\ objects
 the dark input missed and loses \LostZ. The matched-gamma arms are the clearest failure: M$_\mathrm{E}$ loses more objects (\LostME) than it
@@ -172,18 +179,31 @@ darkness-slice analysis is new.
 
 \section{Limitations}
 One frozen detector family, eight classes and sRGB only (LIS RAW is out of scope). Only enhancers with public weights.
-The brightness control matches mean sRGB luma, not local contrast, noise or colour, so a positive $L(m)$ would not say \emph{what} helps.
+\textbf{Brightness control.} Matched gamma equalises only mean sRGB luminance with one global curve; it does not match local contrast,
+noise level or colour. It is therefore a limited control, and here a weak one (it scores below the tuned gamma G), so the large $L(m)$
+values overstate how much the enhancers add beyond brightness; \cref{sec:exp} reports the comparison with G for this reason, and a
+positive $L(m)$ does not say \emph{what} helps.
+\textbf{No threshold sensitivity.} Object-level counts (H3) use a single score threshold $\tau=\Tau$, chosen on dark dev images and
+applied to all arms, whose score distributions differ; we did not test other thresholds, so the size of $\Delta$FP may depend on $\tau$.
+\textbf{Input formats.} Dark inputs are JPEG-compressed and normal references are PNG, so part of the measured gap may come from
+compression rather than darkness alone.
+\textbf{E1 colour handling.} OpenCV's NL-means assumes BGR input; we passed RGB, so its internal luminance/colour split used swapped
+red/blue weights (output channel order is unaffected). This affects only the E1 extension, which also tests a single classical denoiser.
 LIS scenes are mostly static indoor/outdoor scenes and may not represent driving or surveillance.
 The released test set is 604 rather than 669 pairs, so our absolute numbers are not directly comparable with the LIS paper.
 
 {\small\bibliographystyle{ieeenat_fullname}\bibliography{refs}}
 
 \section*{Contribution statement}
-Rahil Kapoor (sole author): research question and proposal, experimental protocol and pre-declared hypotheses, running all experiments on Kaggle,
-checking results, and the final report and slides.
+Rahil Kapoor (sole student author, 1024170352): chose the project and submitted the research proposal of 18 Oct (prepared with AI
+assistance), which fixed the research question, hypotheses, arms, metrics and analysis plan followed here; set up and supervised the
+compute and code accounts (Kaggle, GitHub) on which the work ran; directed the work, requested an independent critical review and decided
+which corrections to apply; and presents the project. Rahil did not write the code or run the experiments himself; that was done by the
+AI assistant as declared below.
 
 \section*{AI declaration}
-Claude (Anthropic) was used to help draft the proposal text, to write most of the code in the repository (data loading, arms, evaluation,
-bootstrap, figures), and to draft this report from the generated result tables. All numbers come from committed logs produced by
-\texttt{run\_all.sh}; the author reviewed the code and text and is responsible for the content.
+Claude (Anthropic, an AI assistant) helped draft the proposal; wrote the code in the repository (data handling, arms, evaluation,
+bootstrap, object counts, figures, offline demo); debugged it; ran the experiments on Kaggle through Rahil's account; and drafted this
+report, the slides and the README from the generated result tables. All numbers come from logs produced by \texttt{run\_all.sh} and
+committed to the repository; no result was edited by hand.
 \end{document}
