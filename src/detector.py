@@ -11,10 +11,14 @@ from torchvision.models.detection import maskrcnn_resnet50_fpn, MaskRCNN_ResNet5
 from src.data import COCO_TO_OURS
 
 
-def build_detector(device=None, pretrained=True):
+def build_detector(device=None, pretrained=True, weights_path=None):
+    """weights_path: load the same COCO_V1 weights from a local file (offline demo) instead of
+    torchvision's download cache. The network and weights are identical either way."""
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-    weights = MaskRCNN_ResNet50_FPN_Weights.COCO_V1 if pretrained else None
+    weights = MaskRCNN_ResNet50_FPN_Weights.COCO_V1 if (pretrained and weights_path is None) else None
     model = maskrcnn_resnet50_fpn(weights=weights, weights_backbone=None)
+    if weights_path is not None:
+        model.load_state_dict(torch.load(weights_path, map_location="cpu", weights_only=True), strict=True)
     # boxes only: skip the mask head (RoIHeads.has_mask() becomes False)
     model.roi_heads.mask_roi_pool = None
     model.roi_heads.mask_head = None
@@ -22,7 +26,8 @@ def build_detector(device=None, pretrained=True):
     model.eval().to(device)
     for p in model.parameters():
         p.requires_grad_(False)
-    print(f"[detector] Mask R-CNN R50-FPN, COCO_V1 weights={pretrained}, frozen, device={device}")
+    src = weights_path if weights_path is not None else f"torchvision COCO_V1={pretrained}"
+    print(f"[detector] Mask R-CNN R50-FPN, weights: {src}, frozen, device={device}")
     return model, device
 
 

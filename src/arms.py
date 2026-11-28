@@ -108,6 +108,9 @@ class ArmMaker:
         elif arm == "E1" or arm.startswith("E1_h"):      # E1_h5 = E1 with strength 5 (dev tuning)
             import cv2
             h = float(arm[4:]) if arm.startswith("E1_h") else float(self.cfg["extension"]["nlm_h"])
+            # Known quirk (kept so the committed E1 numbers reproduce): OpenCV assumes BGR input and
+            # converts to L*a*b* internally; we pass RGB, so its luminance/colour split uses swapped
+            # R/B weights. Output channel order is unchanged (the conversion is undone symmetrically).
             x = cv2.fastNlMeansDenoisingColored(self.get("Z"), None, h, h, 7, 21)
         else:
             raise ValueError(f"unknown arm {arm}")

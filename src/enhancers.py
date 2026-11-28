@@ -70,7 +70,7 @@ def _load_state(path):
 
 
 def _to_tensor(img, device):
-    return torch.from_numpy(img).permute(2, 0, 1).float().div(255).unsqueeze(0).to(device)
+    return torch.from_numpy(np.array(img, copy=True)).permute(2, 0, 1).float().div(255).unsqueeze(0).to(device)
 
 
 def _to_uint8(t):
@@ -149,15 +149,23 @@ class SCI(nn.Module):
 class Enhancer:
     """Callable wrapper: enh(img_uint8) -> enhanced img_uint8."""
 
-    def __init__(self, kind, device=None, sci_weight="medium"):
+    def __init__(self, kind, device=None, sci_weight="medium", weight_file=None):
+        """weight_file: use an already-downloaded weight file (offline demo); it must match the
+        pinned SHA-256 in WEIGHTS. Default: fetch the pinned repo (needs internet the first time)."""
         self.kind = kind
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        key = {"Z": "zdce", "S": f"sci_{sci_weight}", "E": "egan"}[kind]
+        wpath = weight_file if weight_file is not None else weight_path(key)
+        if weight_file is not None:
+            got = hashlib.sha256(open(weight_file, "rb").read()).hexdigest()
+            if got != WEIGHTS[key][1]:
+                raise RuntimeError(f"checksum mismatch for {weight_file}")
         if kind == "Z":
             self.net = ZeroDCEpp(12)
-            self.net.load_state_dict(_load_state(weight_path("zdce")), strict=True)
+            self.net.load_state_dict(_load_state(wpath), strict=True)
         elif kind == "S":
             self.net = SCI()
-            sd = _load_state(weight_path(f"sci_{sci_weight}"))
+            sd = _load_state(wpath)
             sd = {k: v for k, v in sd.items() if k.startswith("enhance.")}   # as Finetunemodel does
             missing, _ = self.net.load_state_dict(sd, strict=False)
             if missing:
@@ -165,7 +173,10 @@ class Enhancer:
         elif kind == "E":
             from onnxruntime import InferenceSession
             providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if self.device == "cuda" else ["CPUExecutionProvider"]
-            self.sess = InferenceSession(weight_path("egan"), providers=providers)
+            # Note: in the Kaggle test run the CUDA provider failed on one conv layer (cuDNN frontend,
+            # "OP not supported") and onnxruntime fell back to CPU for every image; CPU is used here
+            # whenever no GPU is present. Input channel order is RGB (verified from the ONNX graph).
+            self.sess = InferenceSession(wpath, providers=providers)
             self.net = None
         else:
             raise ValueError(kind)

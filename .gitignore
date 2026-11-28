@@ -241,3 +241,7 @@ report/*.fls
 report/*.fdb_latexmk
 slides/*.pdf
 slides/*.jpg
+
+# offline demo assets (downloaded by demo/setup_demo.py) and outputs
+demo/assets/
+demo/output/

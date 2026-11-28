@@ -1,0 +1,9 @@
+# Offline viva demo (CPU is enough). Tested versions are printed by run_demo.py.
+torch>=2.0
+torchvision>=0.15
+onnxruntime>=1.16
+numpy
+pillow
+matplotlib
+pyyaml
+huggingface_hub   # used only by setup_demo.py (one-time, online)
