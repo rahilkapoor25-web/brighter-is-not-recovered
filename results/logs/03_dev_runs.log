@@ -1,0 +1,26 @@
+[seed] 42
+[detector] Mask R-CNN R50-FPN, COCO_V1 weights=True, frozen, device=cuda
+[enhancer] S loaded (SCI weight: easy)
+[enhancer] S loaded (SCI weight: medium)
+[enhancer] S loaded (SCI weight: difficult)
+[enhancer] Z loaded
+[run_arms] 100/300 images, 715s
+[run_arms] 200/300 images, 1427s
+[run_arms] 300/300 images, 2139s
+[run_arms] dev arm A: 2836 detections saved
+[run_arms] dev arm N: 4754 detections saved
+[run_arms] dev arm gamma_0.2: 1707 detections saved
+[run_arms] dev arm gamma_0.3: 2486 detections saved
+[run_arms] dev arm gamma_0.4: 3040 detections saved
+[run_arms] dev arm gamma_0.5: 3504 detections saved
+[run_arms] dev arm gamma_0.6: 3737 detections saved
+[run_arms] dev arm gamma_0.7: 3610 detections saved
+[run_arms] dev arm gamma_0.8: 3356 detections saved
+[run_arms] dev arm gamma_0.9: 3049 detections saved
+[run_arms] dev arm S_easy: 3667 detections saved
+[run_arms] dev arm S_medium: 4667 detections saved
+[run_arms] dev arm S_difficult: 4527 detections saved
+[run_arms] dev arm E1_h3: 4865 detections saved
+[run_arms] dev arm E1_h5: 4672 detections saved
+[run_arms] dev arm E1_h10: 3875 detections saved
+[run_arms] done in 2140s on cuda

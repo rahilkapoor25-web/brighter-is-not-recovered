@@ -1,0 +1,33 @@
+[seed] 42
+[detector] Mask R-CNN R50-FPN, COCO_V1 weights=True, frozen, device=cuda
+[enhancer] Z loaded
+[enhancer] S loaded (SCI weight: medium)
+[enhancer] E loaded
+EP Error: [ONNXRuntimeError] : 11 : EP_FAIL : Non-zero status code returned while running Conv node. Name:'Conv_42' Status Message: OP not supported by CUDNN Frontend: /onnxruntime_src/onnxruntime/core/providers/cuda/cudnn_fe_call.cc:117 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudnn_frontend::error_object; bool THRW = true; SUCCTYPE = cudnn_frontend::error_code_t; std::conditional_t<THRW, void, common::Status> = void] /onnxruntime_src/onnxruntime/core/providers/cuda/cudnn_fe_call.cc:109 std::conditional_t<THRW, void, onnxruntime::common::Status> onnxruntime::CudaCall(ERRTYPE, const char*, const char*, SUCCTYPE, const char*, const char*, int) [with ERRTYPE = cudnn_frontend::error_object; bool THRW = true; SUCCTYPE = cudnn_frontend::error_code_t; std::conditional_t<THRW, void, common::Status> = void] CUDNN_FE failure 8: HEURISTIC_QUERY_FAILED ; GPU=0 ; hostname=fafa1f1ca989 ; file=/onnxruntime_src/onnxruntime/core/providers/cuda/nn/conv.cc ; line=253 ; expr=plan->graph->create_execution_plans({heur_mode}); 
+
+ with the cudnn frontend json:
+{"context":{"compute_data_type":"FLOAT","intermediate_data_type":"FLOAT","io_data_type":"FLOAT","is_dynamic_shape_enabled":false,"is_override_shape_enabled":false,"sm_count":-1},"cudnn_backend_version":"9.27.0","cudnn_frontend_version":12700,"gid":6,"json_version":"2.0","nodes":[{"compute_data_type":"FLOAT","dilation":[1,1],"inputs":{"W":1,"X":2},"math_mode":"CROSS_CORRELATION","name":"0","outputs":{"Y":3},"post_padding":[1,1],"pre_padding":[1,1],"stride":[1,1],"tag":"CONV_FPROP"}],"tensors":[{"data_type":"FLOAT","dim":[128,64,3,3],"is_pass_by_value":false,"is_virtual":false,"name":"w","pass_by_value":null,"reordering_type":"NONE","stride":[576,9,3,1],"uid":1},{"data_type":"FLOAT","dim":[1,64,204,304],"is_pass_by_value":false,"is_virtual":false,"name":"x","pass_by_value":null,"reordering_type":"NONE","stride":[3969024,62016,304,1],"uid":2},{"data_type":"FLOAT","dim":[1,128,204,304],"is_pass_by_value":false,"is_virtual":false,"name":"0::Y","pass_by_value":null,"reordering_type":"NONE","stride":[7938048,62016,304,1],"uid":3}]} using ['CUDAExecutionProvider', 'CPUExecutionProvider']
+Falling back to ['CPUExecutionProvider'] and retrying.
+[enhancer] S loaded (SCI weight: easy)
+[enhancer] S loaded (SCI weight: medium)
+[enhancer] S loaded (SCI weight: difficult)
+[run_arms] 100/604 images, 712s
+[run_arms] 200/604 images, 1429s
+[run_arms] 300/604 images, 2172s
+[run_arms] 400/604 images, 2892s
+[run_arms] 500/604 images, 3625s
+[run_arms] 600/604 images, 4351s
+[run_arms] test arm A: 5914 detections saved
+[run_arms] test arm N: 10200 detections saved
+[run_arms] test arm G: 7761 detections saved
+[run_arms] test arm Z: 10197 detections saved
+[run_arms] test arm S: 9938 detections saved
+[run_arms] test arm E: 9658 detections saved
+[run_arms] test arm M_Z: 6883 detections saved
+[run_arms] test arm M_S: 7492 detections saved
+[run_arms] test arm M_E: 5777 detections saved
+[run_arms] test arm S_easy: 7655 detections saved
+[run_arms] test arm S_medium: 9938 detections saved
+[run_arms] test arm S_difficult: 9719 detections saved
+[run_arms] test arm E1: 9930 detections saved
+[run_arms] done in 4379s on cuda

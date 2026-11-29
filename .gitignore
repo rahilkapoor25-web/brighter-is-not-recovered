@@ -246,3 +246,6 @@ slides/*.jpg
 demo/assets/
 demo/output/
 slides/build/
+
+# result logs are part of the evidence: keep them despite the *.log rule above
+!results/logs/*.log

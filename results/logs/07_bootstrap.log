@@ -1,0 +1,41 @@
+[seed] 42
+[bootstrap] evaluated arm A
+[bootstrap] evaluated arm N
+[bootstrap] evaluated arm G
+[bootstrap] evaluated arm Z
+[bootstrap] evaluated arm S
+[bootstrap] evaluated arm E
+[bootstrap] evaluated arm M_Z
+[bootstrap] evaluated arm M_S
+[bootstrap] evaluated arm M_E
+[bootstrap] evaluated arm S_easy
+[bootstrap] evaluated arm S_medium
+[bootstrap] evaluated arm S_difficult
+[bootstrap] evaluated arm E1
+[PASS] bootstrap check on arm A: pycocotools 24.426971, each image once 24.426971, every image twice 24.426971
+[bootstrap] 100/1000
+[bootstrap] 200/1000
+[bootstrap] 300/1000
+[bootstrap] 400/1000
+[bootstrap] 500/1000
+[bootstrap] 600/1000
+[bootstrap] 700/1000
+[bootstrap] 800/1000
+[bootstrap] 900/1000
+[bootstrap] 1000/1000
+[bootstrap] gap AP(N)-AP(A) = 24.02 [21.34, 26.09]  -> GC stable
+{'arm': 'A', 'box_AP': 24.43, 'AP50': 40.99, 'AP_lo': 22.4, 'AP_hi': 27.59}
+{'arm': 'N', 'box_AP': 48.45, 'AP50': 72.06, 'AP_lo': 46.7, 'AP_hi': 50.99, 'dAP': 24.02, 'dAP_lo': 21.34, 'dAP_hi': 26.09}
+{'arm': 'G', 'box_AP': 29.74, 'AP50': 48.83, 'AP_lo': 27.68, 'AP_hi': 33.07, 'dAP': 5.31, 'dAP_lo': 4.44, 'dAP_hi': 6.3, 'GC': 0.221, 'GC_lo': 0.189, 'GC_hi': 0.26, 'GC_stable': True}
+{'arm': 'Z', 'box_AP': 31.93, 'AP50': 52.87, 'AP_lo': 29.81, 'AP_hi': 35.2, 'dAP': 7.51, 'dAP_lo': 6.32, 'dAP_hi': 8.72, 'GC': 0.312, 'GC_lo': 0.269, 'GC_hi': 0.364, 'GC_stable': True, 'L': 6.5, 'L_lo983': 5.29, 'L_hi983': 7.77, 'L_label': 'meaningfully helps beyond brightness'}
+{'arm': 'S', 'box_AP': 32.15, 'AP50': 53.43, 'AP_lo': 30.3, 'AP_hi': 35.33, 'dAP': 7.72, 'dAP_lo': 6.53, 'dAP_hi': 8.89, 'GC': 0.322, 'GC_lo': 0.283, 'GC_hi': 0.365, 'GC_stable': True, 'L': 4.93, 'L_lo983': 3.52, 'L_hi983': 6.18, 'L_label': 'meaningfully helps beyond brightness'}
+{'arm': 'E', 'box_AP': 30.48, 'AP50': 51.36, 'AP_lo': 28.44, 'AP_hi': 33.68, 'dAP': 6.05, 'dAP_lo': 4.91, 'dAP_hi': 7.18, 'GC': 0.252, 'GC_lo': 0.208, 'GC_hi': 0.301, 'GC_stable': True, 'L': 8.45, 'L_lo983': 6.95, 'L_hi983': 10.04, 'L_label': 'meaningfully helps beyond brightness'}
+{'arm': 'M_Z', 'box_AP': 25.44, 'AP50': 42.64, 'AP_lo': 23.5, 'AP_hi': 28.75, 'dAP': 1.01, 'dAP_lo': -0.1, 'dAP_hi': 2.22, 'GC': 0.042, 'GC_lo': -0.004, 'GC_hi': 0.092, 'GC_stable': True}
+{'arm': 'M_S', 'box_AP': 27.22, 'AP50': 45.44, 'AP_lo': 25.36, 'AP_hi': 30.56, 'dAP': 2.79, 'dAP_lo': 1.6, 'dAP_hi': 4.08, 'GC': 0.116, 'GC_lo': 0.068, 'GC_hi': 0.169, 'GC_stable': True}
+{'arm': 'M_E', 'box_AP': 22.03, 'AP50': 36.84, 'AP_lo': 20.13, 'AP_hi': 25.42, 'dAP': -2.4, 'dAP_lo': -3.56, 'dAP_hi': -1.24, 'GC': -0.1, 'GC_lo': -0.154, 'GC_hi': -0.051, 'GC_stable': True}
+{'arm': 'S_easy', 'box_AP': 30.17, 'AP50': 49.82, 'AP_lo': 28.08, 'AP_hi': 33.3, 'dAP': 5.74, 'dAP_lo': 4.82, 'dAP_hi': 6.64, 'GC': 0.239, 'GC_lo': 0.208, 'GC_hi': 0.275, 'GC_stable': True}
+{'arm': 'S_medium', 'box_AP': 32.15, 'AP50': 53.43, 'AP_lo': 30.3, 'AP_hi': 35.33, 'dAP': 7.72, 'dAP_lo': 6.53, 'dAP_hi': 8.89, 'GC': 0.322, 'GC_lo': 0.283, 'GC_hi': 0.365, 'GC_stable': True}
+{'arm': 'S_difficult', 'box_AP': 32.4, 'AP50': 53.39, 'AP_lo': 30.47, 'AP_hi': 35.59, 'dAP': 7.97, 'dAP_lo': 6.83, 'dAP_hi': 9.18, 'GC': 0.332, 'GC_lo': 0.294, 'GC_hi': 0.375, 'GC_stable': True}
+{'arm': 'E1', 'box_AP': 31.38, 'AP50': 52.19, 'AP_lo': 29.35, 'AP_hi': 34.53, 'dAP': 6.96, 'dAP_lo': 5.67, 'dAP_hi': 8.18, 'GC': 0.29, 'GC_lo': 0.244, 'GC_hi': 0.338, 'GC_stable': True}
+{'arm': 'gap(N-A)', 'box_AP': 24.02, 'AP_lo': 21.34, 'AP_hi': 26.09}
+[bootstrap] B = 1000 seed = 42 -> /kaggle/working/brighter-is-not-recovered/results/tables/test_main_table.csv

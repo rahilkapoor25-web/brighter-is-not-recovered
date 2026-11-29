@@ -1,0 +1,5 @@
+[seed] 42
+[data]   boxes with width or height <= 1 px: 1; iscrowd boxes: 0; max boxes in one image: 98
+[data] annotations/lis_coco_png_test+1.json: 604 pairs, 2680 boxes, 0 skipped (image file missing) -> /kaggle/working/brighter-is-not-recovered/work/test_gt.json
+[data]   boxes with width or height <= 1 px: 0; iscrowd boxes: 0; max boxes in one image: 102
+[data] annotations/lis_coco_png_train.json: 300 pairs, 1544 boxes, 0 skipped (image file missing) -> /kaggle/working/brighter-is-not-recovered/work/dev_gt.json

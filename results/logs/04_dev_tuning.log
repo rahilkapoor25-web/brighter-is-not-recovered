@@ -1,0 +1,18 @@
+[dev] A              box AP 18.84
+[dev] N              box AP 41.84
+[dev] gamma_0.2      box AP 10.25
+[dev] gamma_0.3      box AP 14.32
+[dev] gamma_0.4      box AP 17.70
+[dev] gamma_0.5      box AP 20.57
+[dev] gamma_0.6      box AP 22.54
+[dev] gamma_0.7      box AP 23.24
+[dev] gamma_0.8      box AP 22.86
+[dev] gamma_0.9      box AP 20.79
+[dev] S_easy         box AP 22.62
+[dev] S_medium       box AP 25.18
+[dev] S_difficult    box AP 25.18
+[dev] E1_h3          box AP 25.29
+[dev] E1_h5          box AP 24.49
+[dev] E1_h10         box AP 22.41
+[objects] tau chosen on dev (max F1 on dark): 0.6 (F1 0.4976)
+[dev] chosen: global_gamma=0.7  sci_weight=medium  nlm_h=3  tau=0.6  -> /kaggle/working/brighter-is-not-recovered/configs/settings.yaml
